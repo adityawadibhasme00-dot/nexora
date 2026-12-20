@@ -208,6 +208,27 @@
     font-style: italic;
   }
 
+  /* 3D perspective stage + scroll reveals + hero text lines */
+  main { perspective: 1200px; }
+  .reveal {
+    opacity: 0;
+    transform: translateY(36px) rotateX(6deg);
+    transform-origin: top center;
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .reveal.in { opacity: 1; transform: none; }
+  .hero-line {
+    display: block;
+    opacity: 0;
+    transform: translateY(46px) rotateX(52deg);
+    animation: heroLineUp 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  @keyframes heroLineUp { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .reveal { transition: none; opacity: 1; transform: none; }
+    .hero-line { animation: none; opacity: 1; transform: none; }
+  }
+
   /* Sharp-edge guard: radius 0 everywhere, orange selection/scrollbar/focus */
   *, *::before, *::after { border-radius: 0 !important; }
   ::selection { background: #FF4D00; color: #0B0B0B; }
@@ -703,24 +724,22 @@ const Hero = () => {
   return (
     <section className="relative min-h-screen flex items-end md:items-center pt-32 pb-12 md:py-20 px-6 md:px-10">
       <Hero3D />
-      <div className="max-w-[1400px] mx-auto w-full relative z-10">
+      <div id="hero-content" className="max-w-[1400px] mx-auto w-full relative z-10" style={{ willChange: 'transform' }}>
         <div className="max-w-3xl">
           <div className="eyebrow mb-8">
             Billing infrastructure · Est. 2024
           </div>
 
           <h1 className="display text-[56px] sm:text-[72px] md:text-[96px] lg:text-[120px] mb-8">
-            Billing,
-            <br />
-            but make it
-            <br />
-            <span className="hand-underline serif">
+            <span className="hero-line">Billing,</span>
+            <span className="hero-line" style={{ animationDelay: '0.14s' }}>but make it</span>
+            <span className="hero-line hand-underline serif" style={{ animationDelay: '0.28s' }}>
               interesting
               <svg viewBox="0 0 300 14" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
                 <path d="M2 10 Q 75 2, 150 8 T 298 6" stroke="#ededed" strokeWidth="2" strokeLinecap="round" fill="none"/>
               </svg>
             </span>
-            .
+            <span className="hero-line" style={{ animationDelay: '0.4s' }}>.</span>
           </h1>
 
           <p className="text-lg md:text-xl text-white/60 max-w-xl mb-10 leading-relaxed">
@@ -802,6 +821,93 @@ const Manifesto = () => (
   </section>
 );
 
+// ============ FRAME-BY-FRAME PLAYER ============
+const FramePlayer = () => {
+  const canvasRef = useRef(null);
+  const [frame, setFrame] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const TOTAL = 60;
+
+  const draw = (f) => {
+    const cv = canvasRef.current;
+    if (!cv) return;
+    const ctx = cv.getContext('2d');
+    const W = cv.width;
+    const H = cv.height;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#141210';
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(232,224,208,0.10)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    const t = f / (TOTAL - 1);
+    const angle = t * Math.PI * 2;
+    const cx = W / 2;
+    const cy = H / 2 - 4;
+    const cw = 170;
+    const ch = 104;
+    const project = (x, y) => {
+      const xr = x * Math.cos(angle) - y * Math.sin(angle) * 0.35;
+      const yr = y * Math.cos(angle * 0.5) + x * Math.sin(angle) * 0.18;
+      const s = 1 / (1 + x * Math.sin(angle) * 0.0012);
+      return [cx + xr * s * 1.35, cy + yr * s * 1.35];
+    };
+    const corners = [[-cw / 2, -ch / 2], [cw / 2, -ch / 2], [cw / 2, ch / 2], [-cw / 2, ch / 2]];
+    ctx.beginPath();
+    corners.forEach(([x, y], i) => {
+      const [px, py] = project(x, y);
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,77,0,0.10)';
+    ctx.fill();
+    ctx.strokeStyle = '#FF4D00';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    const [chipX, chipY] = project(-cw / 2 + 34, -6);
+    ctx.strokeStyle = '#EAAA00';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(chipX - 13, chipY - 9, 26, 18);
+    const ox = cx + Math.cos(angle) * 150;
+    const oy = cy + Math.sin(angle) * 52;
+    ctx.fillStyle = '#EAAA00';
+    ctx.fillRect(ox - 4, oy - 4, 8, 8);
+    ctx.strokeStyle = 'rgba(234,170,0,0.45)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, 150, 52, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    for (let i = 0; i < TOTAL; i++) {
+      ctx.fillStyle = i <= f ? '#FF4D00' : 'rgba(232,224,208,0.18)';
+      ctx.fillRect(14 + i * ((W - 28) / TOTAL), H - 14, (W - 28) / TOTAL - 3, 5);
+    }
+    ctx.fillStyle = '#A79C8A';
+    ctx.font = '11px monospace';
+    ctx.fillText(`FRAME ${String(f).padStart(3, '0')}/${TOTAL - 1}`, 12, 20);
+  };
+
+  useEffect(() => { draw(frame); }, [frame]);
+
+  useEffect(() => {
+    if (!playing || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    // Interval driver (not rAF) so playback advances even in occluded browsers.
+    const timer = setInterval(() => setFrame((prev) => (prev + 1) % TOTAL), 33);
+    return () => clearInterval(timer);
+  }, [playing]);
+
+  return (
+    <div className="flex flex-col h-full p-4 pt-12">
+      <canvas ref={canvasRef} width={480} height={240} className="w-full" role="img" aria-label={`Frame-by-frame rotating card animation at frame ${frame} of 59`} />
+      <div className="flex items-center gap-3 mt-3">
+        <button type="button" onClick={() => setPlaying((p) => !p)} className="border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-xs">{playing ? 'PAUSE' : 'PLAY'}</button>
+        <input type="range" min="0" max="59" value={frame} onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)); }} className="flex-1" aria-label="Scrub animation frames" />
+        <span className="font-mono text-xs text-[#FF8A5C] w-24 text-right">FRAME {String(frame).padStart(3, '0')}/059</span>
+      </div>
+    </div>
+  );
+};
+
 // ============ BENEFITS (as specified) ============
 const Benefits = () => (
   <section id="product" className="py-20 px-6 md:px-10">
@@ -839,24 +945,13 @@ const Benefits = () => (
 
         {/* Card 2 - Live monitoring graph */}
         <Tilt className="card h-[380px] md:h-[460px] flex flex-col" intensity={6}>
-          <div className="relative w-full overflow-hidden bg-[#141210] border-b border-white/10 flex flex-col justify-end p-6" style={{ height: '75%' }} role="img" aria-label="Live monitoring graph: processed volume rising over 8 periods, 42 to 96 percent">
-            <div className="absolute top-4 left-4">
+          <div className="relative w-full overflow-hidden bg-[#141210] border-b border-white/10" style={{ height: '75%' }}>
+            <div className="absolute top-4 left-4 z-10">
               <span className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-xs text-white/80 border border-white/10">
-                <span className="inline-block w-2 h-2 bg-[#FF4D00]" /> Live monitoring
+                <span className="inline-block w-2 h-2 bg-[#FF4D00]" /> Frame-by-frame player
               </span>
             </div>
-            <div className="flex items-end gap-2 h-44 px-1">
-              {[42, 55, 48, 66, 60, 78, 84, 96].map((v, i) => (
-                <div key={i} className="flex-1 flex flex-col justify-end h-full">
-                  <div style={{ height: `${v}%`, backgroundColor: i % 3 === 2 ? '#EAAA00' : '#FF4D00' }} />
-                </div>
-              ))}
-            </div>
-            <div className="flex gap-2 px-1 mt-2">
-              {['-7', '-6', '-5', '-4', '-3', '-2', '-1', 'now'].map((l, i) => (
-                <span key={i} className="flex-1 text-center font-mono text-[10px] text-white/40">{l}</span>
-              ))}
-            </div>
+            <FramePlayer />
           </div>
           <div className="flex-1 flex items-center p-7">
             <h3 className="display text-2xl md:text-[28px] leading-tight">
@@ -889,6 +984,43 @@ const Benefits = () => (
     </div>
   </section>
 );
+
+// ============ COUNT UP ============
+const CountUp = ({ value }) => {
+  const ref = useRef(null);
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const match = String(value).match(/^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/);
+    if (!match) return;
+    const [, prefix, numRaw, suffix] = match;
+    const target = parseFloat(numRaw.replace(/,/g, ''));
+    const decimals = numRaw.includes('.') ? numRaw.split('.')[1].length : 0;
+    const format = (n) => `${prefix}${decimals > 0 ? n.toFixed(decimals) : Math.round(n).toLocaleString('en-US')}${suffix}`;
+    setDisplay(format(0));
+    let raf = 0;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        io.disconnect();
+        const start = performance.now();
+        const tick = (now) => {
+          const t = Math.min(1, (now - start) / 1200);
+          const eased = 1 - Math.pow(1 - t, 3);
+          setDisplay(format(target * eased));
+          if (t < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      });
+    }, { threshold: 0.6 });
+    io.observe(el);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, [value]);
+
+  return <span ref={ref}>{display}</span>;
+};
 
 // ============ STATS ============
 const Stats = () => {
@@ -924,7 +1056,7 @@ const Stats = () => {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5  overflow-hidden border border-white/5">
           {stats.map((s, i) => (
             <div key={i} className="bg-[#0a0a0a] p-8 md:p-10 hover:bg-[#111] transition-colors">
-              <div className="big-number text-5xl md:text-7xl mb-3">{s.num}</div>
+              <div className="big-number text-5xl md:text-7xl mb-3"><CountUp value={s.num} /></div>
               <div className="text-sm text-white/50">{s.label}</div>
             </div>
           ))}
@@ -1454,6 +1586,49 @@ const App = () => {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
+
+  // Scroll + mouse parallax on hero content and grid background
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const heroContent = document.getElementById('hero-content');
+    const grid = document.querySelector('.grid-bg');
+    let mx = 0;
+    let my = 0;
+    const apply = () => {
+      const y = window.scrollY;
+      if (grid) grid.style.backgroundPosition = `0 ${y * 0.35}px`;
+      if (heroContent) heroContent.style.transform = `translate3d(${mx * -14}px, ${y * 0.12 + my * -10}px, 0)`;
+    };
+    const onScroll = () => apply();
+    const onMove = (e) => {
+      mx = e.clientX / window.innerWidth - 0.5;
+      my = e.clientY / window.innerHeight - 0.5;
+      apply();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('mousemove', onMove);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('mousemove', onMove);
+    };
+  }, []);
+
+  // 3D scroll reveals for every section
+  useEffect(() => {
+    const els = [...document.querySelectorAll('main section')];
+    if (!els.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    els.forEach((el) => el.classList.add('reveal'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
 
   return (
     <div id="top" className="relative min-h-screen">
