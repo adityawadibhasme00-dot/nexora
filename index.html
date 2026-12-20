@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexora — Billing, but make it interesting</title>
+<meta name="description" content="Nexora is billing infrastructure for modern software companies: subscriptions, metered billing, invoicing, dunning and 135-currency checkout. Sharp-edge design, flat solid color only." />
+<meta name="theme-color" content="#0b0b0b" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' fill='%23FF4D00'/%3E%3Ctext x='32' y='44' font-family='Arial' font-size='34' font-weight='900' text-anchor='middle' fill='%230B0B0B'%3EN%3C/text%3E%3C/svg%3E" />
+
+<style>
+  @import url(https://db.onlinewebfonts.com/c/e55e9079ee863276569c8a68d776ef04?family=Futura+Md+BT+Medium);
+  @import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Futura Md BT Medium', 'Inter', system-ui, sans-serif;
+    background: #0a0a0a;
+    color: #ededed;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  @media (hover: none) {
+    body { cursor: auto; }
+    .cursor-dot, .cursor-ring, .cursor-spotlight { display: none !important; }
+  }
+
+  .serif { font-family: 'Instrument Serif', serif; font-weight: 400; font-style: italic; }
+
+  /* ============ CURSOR ============ */
+  .cursor-dot { position: fixed; top: 0; left: 0; width: 6px; height: 6px; background: #fff; border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); mix-blend-mode: difference; transition: transform 0.2s; }
+  .cursor-ring { position: fixed; top: 0; left: 0; width: 36px; height: 36px; border: 1px solid rgba(255,255,255,0.3); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%, -50%); transition: width 0.25s, height 0.25s, border-color 0.25s; }
+  .cursor-spotlight { position: fixed; top: 0; left: 0; width: 500px; height: 500px; border-radius: 50%; background: none; pointer-events: none; z-index: 1; transform: translate(-50%, -50%); will-change: transform; }
+  .cursor-dot.active { transform: translate(-50%, -50%) scale(2.5); }
+  .cursor-ring.active { width: 60px; height: 60px; border-color: rgba(255,255,255,0.6); }
+
+  a, button { cursor: none; }
+
+  /* ============ HUMAN DESIGN CARDS ============ */
+  .card {
+    position: relative;
+    background: #111;
+    border: 1px solid #1f1f1f;
+    border-radius: 20px;
+    overflow: hidden;
+    transition: border-color 0.4s, transform 0.4s;
+  }
+  .card:hover {
+    border-color: #2a2a2a;
+  }
+
+  /* ============ TYPOGRAPHY ============ */
+  .display {
+    font-family: 'Futura Md BT Medium', sans-serif;
+    font-weight: 400;
+    letter-spacing: -0.04em;
+    line-height: 0.95;
+  }
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #666;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .eyebrow::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #ededed;
+  }
+  .hand-underline {
+    position: relative;
+    display: inline-block;
+  }
+  .hand-underline svg {
+    position: absolute;
+    left: -4%;
+    bottom: -8px;
+    width: 108%;
+    height: 14px;
+    pointer-events: none;
+  }
+
+  /* ============ BUTTONS ============ */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 26px;
+    border-radius: 100px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: all 0.3s;
+    border: 1px solid transparent;
+    text-decoration: none;
+  }
+  .btn-primary {
+    background: #FF4D00;
+    color: #0B0B0B;
+    font-weight: 700;
+  }
+  .btn-primary:hover {
+    background: #FF7038;
+    transform: translateY(-2px);
+  }
+  .btn-ghost {
+    background: transparent;
+    color: #ededed;
+    border-color: #2a2a2a;
+  }
+  .btn-ghost:hover {
+    border-color: #444;
+    background: #151515;
+  }
+
+  /* ============ ICONS ============ */
+  .ic { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .ic-sm { width: 14px; height: 14px; }
+  .ic-lg { width: 28px; height: 28px; }
+
+  /* ============ MARQUEE ============ */
+  .marquee { display: flex; gap: 4rem; animation: marquee 40s linear infinite; white-space: nowrap; }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* ============ 3D CANVAS ============ */
+  #hero-3d {
+    position: absolute;
+    top: 0; right: 0;
+    width: 60%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+  }
+  @media (max-width: 1024px) {
+    #hero-3d { width: 100%; height: 60%; top: 40%; opacity: 0.6; }
+  }
+
+  /* ============ GRID BACKGROUND ============ */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60'%3E%3Cpath d='M60 0H0v60' fill='none' stroke='%23FFFFFF' stroke-opacity='0.04' stroke-width='1'/%3E%3C/svg%3E");
+    background-size: 60px 60px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #0a0a0a; }
+  ::-webkit-scrollbar-thumb { background: #222; border-radius: 4px; }
+  ::selection { background: #ededed; color: #0a0a0a; }
+
+  /* Loader */
+  .loader { position: fixed; inset: 0; background: #0a0a0a; display: flex; align-items: center; justify-content: center; z-index: 10000; transition: opacity 0.6s; }
+  .loader.hidden { opacity: 0; pointer-events: none; }
+  .loader-text { font-size: 12px; letter-spacing: 0.3em; color: #666; text-transform: uppercase; }
+
+  /* Big number */
+  .big-number {
+    font-family: 'Instrument Serif', serif;
+    font-style: italic;
+    font-weight: 400;
+    line-height: 0.85;
+    letter-spacing: -0.04em;
+  }
+
+  /* Tilt */
+  .tilt { transform-style: preserve-3d; transition: transform 0.2s ease-out; }
+
+  /* Feature illustration */
+  .illust {
+    width: 100%;
+    height: 200px;
+    border-radius: 12px;
+    background: #141210;
+    border: 1px solid #1f1f1f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    position: relative;
+  }
+
+  /* Pricing card featured */
+  .plan-featured {
+    background: #141210;
+    border: 2px solid #FF4D00;
+    position: relative;
+  }
+  
+  /* Testimonial offset */
+  .quote-mark {
+    font-family: 'Instrument Serif', serif;
+    font-size: 120px;
+    line-height: 0.5;
+    color: #222;
+    font-style: italic;
+  }
+
+  /* Sharp-edge guard: radius 0 everywhere, orange selection/scrollbar/focus */
+  *, *::before, *::after { border-radius: 0 !important; }
+  ::selection { background: #FF4D00; color: #0B0B0B; }
+  ::-webkit-scrollbar-thumb { background: #FF4D00; border-radius: 0 !important; }
+  :focus-visible { outline: 2px solid #FF4D00; outline-offset: 2px; }
+</style>
+
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+
+<div id="root"></div>
+<div class="grid-bg"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ============ INLINE SVG ICONS ============
+const I = {
+  arrow: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M7 17L17 7M17 7H7M17 7v10"/></svg>,
+  arrowR: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>,
+  plus: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  minus: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><line x1="5" y1="12" x2="19" y2="12"/></svg>,
+  check: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><polyline points="20 6 9 17 4 12"/></svg>,
+  menu: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><line x1="3" y1="8" x2="21" y2="8"/><line x1="3" y1="16" x2="21" y2="16"/></svg>,
+  close: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>,
+  logo: (p) => <svg viewBox="0 0 32 32" {...p}><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" strokeWidth="1.5"/><circle cx="16" cy="16" r="6" fill="currentColor"/><path d="M16 2 L16 10 M16 22 L16 30 M2 16 L10 16 M22 16 L30 16" stroke="currentColor" strokeWidth="1.5"/></svg>,
+  card: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><circle cx="17" cy="15" r="1.5" fill="currentColor"/></svg>,
+  globe: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 010 20M12 2a15 15 0 000 20"/></svg>,
+  chart: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-5"/></svg>,
+  invoice: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>,
+  shield: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>,
+  link: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>,
+  zap: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" fill="currentColor"/></svg>,
+  star: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><polygon points="12 2 15 9 22 9 17 14 19 21 12 17 5 21 7 14 2 9 9 9 12 2" fill="currentColor"/></svg>,
+  sparkle: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><path d="M12 2L13.5 8.5L20 10L13.5 11.5L12 18L10.5 11.5L4 10L10.5 8.5L12 2Z" fill="currentColor"/></svg>,
+  play: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><polygon points="6 4 20 12 6 20" fill="currentColor"/></svg>,
+  dot: (p) => <svg className="ic" viewBox="0 0 24 24" {...p}><circle cx="12" cy="12" r="4" fill="currentColor"/></svg>,
+};
+
+// ============ 3D HERO SCENE ============
+const Hero3D = () => {
+  const canvasRef = useRef(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+    camera.position.set(0, 0, 8);
+
+    if (!window.THREE) return;
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    } catch (e) {
+      return;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
+
+    // ========= LIGHTING =========
+    const ambient = new THREE.AmbientLight(0xffffff, 0.3);
+    scene.add(ambient);
+
+    const keyLight = new THREE.PointLight(0xFF4D00, 2, 20);
+    keyLight.position.set(4, 3, 5);
+    scene.add(keyLight);
+
+    const fillLight = new THREE.PointLight(0xEAAA00, 1.5, 20);
+    fillLight.position.set(-4, -2, 3);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    rimLight.position.set(0, 5, -3);
+    scene.add(rimLight);
+
+    // ========= CREDIT CARD =========
+    const cardGroup = new THREE.Group();
+
+    // Card body - credit card proportions
+    const cardGeo = new THREE.BoxGeometry(3.4, 2.14, 0.06);
+    const cardMat = new THREE.MeshPhongMaterial({
+      color: 0x111111,
+      specular: 0xFF4D00,
+      shininess: 120,
+      emissive: 0x1A0D05,
+    });
+    const card = new THREE.Mesh(cardGeo, cardMat);
+    cardGroup.add(card);
+
+    // Card edge (glossy border)
+    const edgeGeo = new THREE.BoxGeometry(3.44, 2.18, 0.02);
+    const edgeMat = new THREE.MeshPhongMaterial({
+      color: 0x1f1f1f,
+      specular: 0xffffff,
+      shininess: 150,
+    });
+    const edge = new THREE.Mesh(edgeGeo, edgeMat);
+    edge.position.z = -0.03;
+    cardGroup.add(edge);
+
+    // EMV Chip
+    const chipGeo = new THREE.BoxGeometry(0.45, 0.35, 0.02);
+    const chipMat = new THREE.MeshPhongMaterial({
+      color: 0xd4af37,
+      specular: 0xffffff,
+      shininess: 200,
+      emissive: 0x332200,
+    });
+    const chip = new THREE.Mesh(chipGeo, chipMat);
+    chip.position.set(-1.1, 0.2, 0.04);
+    cardGroup.add(chip);
+
+    // Chip details (lines)
+    for (let i = 0; i < 3; i++) {
+      const lineGeo = new THREE.BoxGeometry(0.4, 0.02, 0.01);
+      const lineMat = new THREE.MeshBasicMaterial({ color: 0x8b6914 });
+      const line = new THREE.Mesh(lineGeo, lineMat);
+      line.position.set(-1.1, 0.2 + (i - 1) * 0.1, 0.055);
+      cardGroup.add(line);
+    }
+
+    // Contactless symbol (arcs)
+    for (let i = 0; i < 3; i++) {
+      const arcGeo = new THREE.TorusGeometry(0.1 + i * 0.05, 0.015, 8, 16, Math.PI / 2);
+      const arcMat = new THREE.MeshBasicMaterial({ color: 0xededed });
+      const arc = new THREE.Mesh(arcGeo, arcMat);
+      arc.position.set(-0.4, 0.2, 0.04);
+      arc.rotation.z = -Math.PI / 4;
+      cardGroup.add(arc);
+    }
+
+    // Card number dots (4 groups of 4)
+    for (let g = 0; g < 4; g++) {
+      for (let d = 0; d < 4; d++) {
+        const dotGeo = new THREE.SphereGeometry(0.035, 8, 8);
+        const dotMat = new THREE.MeshBasicMaterial({ color: 0xcccccc });
+        const dot = new THREE.Mesh(dotGeo, dotMat);
+        dot.position.set(-1.1 + g * 0.65 + d * 0.12, -0.3, 0.04);
+        cardGroup.add(dot);
+      }
+    }
+
+    // Cardholder name (box)
+    const nameGeo = new THREE.BoxGeometry(1.2, 0.08, 0.01);
+    const nameMat = new THREE.MeshBasicMaterial({ color: 0x888888 });
+    const name = new THREE.Mesh(nameGeo, nameMat);
+    name.position.set(-0.9, -0.7, 0.04);
+    cardGroup.add(name);
+
+    // Expiry date
+    const expGeo = new THREE.BoxGeometry(0.4, 0.06, 0.01);
+    const exp = new THREE.Mesh(expGeo, nameMat);
+    exp.position.set(0.8, -0.7, 0.04);
+    cardGroup.add(exp);
+
+    // Logo circles (mastercard-style)
+    const logoGroup = new THREE.Group();
+    const logoGeo = new THREE.CircleGeometry(0.2, 32);
+    const logo1Mat = new THREE.MeshBasicMaterial({ color: 0xFF4D00, transparent: true, opacity: 0.9 });
+    const logo2Mat = new THREE.MeshBasicMaterial({ color: 0xEAAA00, transparent: true, opacity: 0.9 });
+    const logo1 = new THREE.Mesh(logoGeo, logo1Mat);
+    const logo2 = new THREE.Mesh(logoGeo, logo2Mat);
+    logo1.position.x = -0.1;
+    logo2.position.x = 0.1;
+    logoGroup.add(logo1); logoGroup.add(logo2);
+    logoGroup.position.set(1.3, 0.6, 0.04);
+    cardGroup.add(logoGroup);
+
+    cardGroup.rotation.x = -0.2;
+    cardGroup.rotation.y = 0.3;
+    scene.add(cardGroup);
+
+    // ========= FLOATING CURRENCY SPHERES =========
+    const currencies = [
+      { symbol: '$', color: 0xFF4D00 },
+      { symbol: '€', color: 0xFF8A5C },
+      { symbol: '£', color: 0xEAAA00 },
+      { symbol: '¥', color: 0xEAAA00 },
+      { symbol: '₹', color: 0xfbbf24 },
+      { symbol: '₩', color: 0xFF7038 },
+    ];
+
+    const currencyMeshes = [];
+    currencies.forEach((c, i) => {
+      // Create canvas texture for symbol
+      const canvas = document.createElement('canvas');
+      canvas.width = 128; canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0a0a0a';
+      ctx.fillRect(0, 0, 128, 128);
+      ctx.fillStyle = '#ededed';
+      ctx.font = 'bold 80px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(c.symbol, 64, 70);
+      const texture = new THREE.CanvasTexture(canvas);
+
+      const geo = new THREE.SphereGeometry(0.25, 24, 24);
+      const mat = new THREE.MeshPhongMaterial({
+        color: c.color,
+        specular: 0xffffff,
+        shininess: 100,
+        emissive: c.color,
+        emissiveIntensity: 0.15,
+        map: texture,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      const angle = (i / currencies.length) * Math.PI * 2;
+      mesh.position.set(
+        Math.cos(angle) * 3.5,
+        Math.sin(angle) * 1.5,
+        Math.sin(angle) * 2
+      );
+      mesh.userData = { angle, speed: 0.2 + Math.random() * 0.3, offset: Math.random() * Math.PI * 2 };
+      currencyMeshes.push(mesh);
+      scene.add(mesh);
+    });
+
+    // ========= FLOATING NUMBERS =========
+    const numbers = ['42.8M', '99.9%', '12.4K', '$2.4B'];
+    const numberSprites = [];
+    numbers.forEach((num, i) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 256; canvas.height = 96;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = 'rgba(10, 10, 10, 0.8)';
+      ctx.fillRect(0, 0, 256, 96);
+      ctx.strokeStyle = 'rgba(237, 237, 237, 0.2)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(1, 1, 254, 94);
+      ctx.fillStyle = '#ededed';
+      ctx.font = '500 42px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(num, 128, 48);
+      const texture = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({ map: texture, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(1.5, 0.56, 1);
+      const angle = (i / numbers.length) * Math.PI * 2 + Math.PI / 4;
+      sprite.position.set(
+        Math.cos(angle) * 4.5,
+        (i - 1.5) * 0.8,
+        Math.sin(angle) * 2 - 1
+      );
+      sprite.userData = { baseY: sprite.position.y, offset: Math.random() * Math.PI * 2 };
+      numberSprites.push(sprite);
+      scene.add(sprite);
+    });
+
+    // ========= PARTICLE FIELD =========
+    const pCount = 800;
+    const pGeo = new THREE.BufferGeometry();
+    const pPos = new Float32Array(pCount * 3);
+    for (let i = 0; i < pCount; i++) {
+      pPos[i * 3] = (Math.random() - 0.5) * 20;
+      pPos[i * 3 + 1] = (Math.random() - 0.5) * 12;
+      pPos[i * 3 + 2] = (Math.random() - 0.5) * 10 - 3;
+    }
+    pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+    const pMat = new THREE.PointsMaterial({
+      size: 0.02,
+      color: 0x666666,
+      transparent: true,
+      opacity: 0.6,
+      sizeAttenuation: true,
+    });
+    const particles = new THREE.Points(pGeo, pMat);
+    scene.add(particles);
+
+    // ========= INTERACTION =========
+    const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+    const onMove = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      mouse.tx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.ty = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    };
+    window.addEventListener('mousemove', onMove);
+
+    const onResize = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+    };
+    window.addEventListener('resize', onResize);
+
+    // ========= ANIMATE =========
+    const clock = new THREE.Clock();
+    let frame;
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      mouse.x += (mouse.tx - mouse.x) * 0.05;
+      mouse.y += (mouse.ty - mouse.y) * 0.05;
+
+      // Card slow rotation + mouse follow
+      cardGroup.rotation.y = 0.3 + Math.sin(t * 0.3) * 0.2 + mouse.x * 0.3;
+      cardGroup.rotation.x = -0.2 + Math.cos(t * 0.4) * 0.1 + mouse.y * 0.2;
+      cardGroup.position.y = Math.sin(t * 0.8) * 0.15;
+
+      // Currency spheres orbit
+      currencyMeshes.forEach((m) => {
+        const u = m.userData;
+        u.angle += 0.003 * u.speed;
+        m.position.x = Math.cos(u.angle) * 3.5;
+        m.position.z = Math.sin(u.angle) * 2;
+        m.position.y += Math.sin(t * 1.5 + u.offset) * 0.003;
+        m.rotation.y += 0.02;
+      });
+
+      // Number sprites bob
+      numberSprites.forEach((s) => {
+        s.position.y = s.userData.baseY + Math.sin(t * 0.8 + s.userData.offset) * 0.15;
+      });
+
+      // Particles drift
+      particles.rotation.y += 0.0003;
+
+      // Camera parallax
+      camera.position.x += (mouse.x * 0.8 - camera.position.x) * 0.05;
+      camera.position.y += (mouse.y * 0.4 - camera.position.y) * 0.05;
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} id="hero-3d" />;
+};
+
+// ============ CURSOR ============
+const Cursor = () => {
+  const dotRef = useRef(null);
+  const ringRef = useRef(null);
+  const spotRef = useRef(null);
+  const mouse = useRef({ x: 0, y: 0, rx: 0, ry: 0, sx: 0, sy: 0 });
+
+  useEffect(() => {
+    const onMove = (e) => {
+      mouse.current.x = e.clientX;
+      mouse.current.y = e.clientY;
+      if (dotRef.current) dotRef.current.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
+    };
+    window.addEventListener('mousemove', onMove);
+
+    const animate = () => {
+      mouse.current.rx += (mouse.current.x - mouse.current.rx) * 0.15;
+      mouse.current.ry += (mouse.current.y - mouse.current.ry) * 0.15;
+      mouse.current.sx += (mouse.current.x - mouse.current.sx) * 0.08;
+      mouse.current.sy += (mouse.current.y - mouse.current.sy) * 0.08;
+      if (ringRef.current) ringRef.current.style.transform = `translate(${mouse.current.rx}px, ${mouse.current.ry}px) translate(-50%, -50%)`;
+      if (spotRef.current) spotRef.current.style.transform = `translate(${mouse.current.sx}px, ${mouse.current.sy}px) translate(-50%, -50%)`;
+      requestAnimationFrame(animate);
+    };
+    animate();
+
+    const addHovers = () => {
+      document.querySelectorAll('a, button').forEach(el => {
+        el.addEventListener('mouseenter', () => {
+          dotRef.current?.classList.add('active');
+          ringRef.current?.classList.add('active');
+        });
+        el.addEventListener('mouseleave', () => {
+          dotRef.current?.classList.remove('active');
+          ringRef.current?.classList.remove('active');
+        });
+      });
+    };
+    addHovers();
+    const obs = new MutationObserver(addHovers);
+    obs.observe(document.body, { childList: true, subtree: true });
+
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      obs.disconnect();
+    };
+  }, []);
+
+  return (
+    <>
+      <div ref={spotRef} className="cursor-spotlight"></div>
+      <div ref={ringRef} className="cursor-ring"></div>
+      <div ref={dotRef} className="cursor-dot"></div>
+    </>
+  );
+};
+
+// ============ TILT ============
+const Tilt = ({ children, className = '', intensity = 8, onClick }) => {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onMove = (e) => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      el.style.transform = `perspective(1000px) rotateX(${(y - 0.5) * -intensity}deg) rotateY(${(x - 0.5) * intensity}deg)`;
+    };
+    const onLeave = () => { el.style.transform = 'perspective(1000px) rotateX(0) rotateY(0)'; };
+    el.addEventListener('mousemove', onMove);
+    el.addEventListener('mouseleave', onLeave);
+    return () => { el.removeEventListener('mousemove', onMove); el.removeEventListener('mouseleave', onLeave); };
+  }, [intensity]);
+  return <div ref={ref} onClick={onClick} className={`tilt ${className}`}>{children}</div>;
+};
+
+// ============ NAV ============
+const Nav = ({ page, setPage }) => {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  const go = (key) => {
+    setPage(key);
+    setOpen(false);
+    if (key === 'home') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const targets = { product: 'product', pricing: 'pricing', changelog: 'changelog', docs: 'how', cta: 'cta' };
+    document.getElementById(targets[key] || 'product')?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 20);
+    window.addEventListener('scroll', onScroll);
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  return (
+    <>
+      <nav className={`fixed top-0 left-0 right-0 z-50 transition-all ${scrolled ? 'py-3' : 'py-6'}`}>
+        <div className="max-w-[1400px] mx-auto px-6 md:px-10">
+          <div className={`flex items-center justify-between transition-all ${scrolled ? 'bg-[#141210]/95 border border-white/10 px-5 py-2' : ''}`}>
+            <button onClick={() => go('home')} className="flex items-center gap-2.5">
+              <I.logo className="ic" style={{ width: 24, height: 24 }} />
+              <span className="text-base tracking-tight">Nexora</span>
+            </button>
+            <div className="hidden md:flex items-center gap-1">
+              {['Product', 'Pricing', 'Changelog', 'Docs'].map(item => (
+                <button key={item} onClick={() => go(item.toLowerCase())}
+                  className="px-4 py-2 text-sm text-white/60 hover:text-white transition-colors  hover:bg-white/5">
+                  {item}
+                </button>
+              ))}
+            </div>
+            <div className="hidden md:flex items-center gap-2">
+              <button onClick={() => go('cta')} className="px-4 py-2 text-sm text-white/70 hover:text-white">Sign in</button>
+              <button onClick={() => go('pricing')} className="btn btn-primary !py-2 !px-5 !text-sm">
+                Start building <I.arrowR className="ic ic-sm" />
+              </button>
+            </div>
+            <button className="md:hidden" onClick={() => setOpen(!open)}>
+              {open ? <I.close className="ic" /> : <I.menu className="ic" />}
+            </button>
+          </div>
+        </div>
+      </nav>
+      {open && (
+        <div className="fixed inset-0 z-40 bg-[#0a0a0a] md:hidden pt-24">
+          <div className="flex flex-col gap-2 p-6">
+            {['Product', 'Pricing', 'Changelog', 'Docs'].map(item => (
+              <button key={item} onClick={() => go(item.toLowerCase())}
+                className="text-left text-2xl py-4 border-b border-white/5">{item}</button>
+            ))}
+            <button onClick={() => go('pricing')} className="btn btn-primary mt-6 w-full justify-center">Start building</button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};
+
+// ============ HERO ============
+const Hero = () => {
+  return (
+    <section className="relative min-h-screen flex items-end md:items-center pt-32 pb-12 md:py-20 px-6 md:px-10">
+      <Hero3D />
+      <div className="max-w-[1400px] mx-auto w-full relative z-10">
+        <div className="max-w-3xl">
+          <div className="eyebrow mb-8">
+            Billing infrastructure · Est. 2024
+          </div>
+
+          <h1 className="display text-[56px] sm:text-[72px] md:text-[96px] lg:text-[120px] mb-8">
+            Billing,
+            <br />
+            but make it
+            <br />
+            <span className="hand-underline serif">
+              interesting
+              <svg viewBox="0 0 300 14" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+                <path d="M2 10 Q 75 2, 150 8 T 298 6" stroke="#ededed" strokeWidth="2" strokeLinecap="round" fill="none"/>
+              </svg>
+            </span>
+            .
+          </h1>
+
+          <p className="text-lg md:text-xl text-white/60 max-w-xl mb-10 leading-relaxed">
+            The subscription platform your finance team actually likes,
+            your engineers won't complain about, and your customers won't notice.
+            Until they do.
+          </p>
+
+          <div className="flex flex-col sm:flex-row gap-3 mb-16">
+            <button onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })} className="btn btn-primary">
+              Start building — free
+              <I.arrowR className="ic ic-sm" />
+            </button>
+            <button onClick={() => document.getElementById('product')?.scrollIntoView({ behavior: 'smooth' })} className="btn btn-ghost">
+              <I.play className="ic ic-sm" />
+              Watch the 2-min tour
+            </button>
+          </div>
+
+          <div className="flex items-center gap-6 text-xs text-white/40">
+            <div className="flex items-center gap-2">
+              <I.check className="ic ic-sm" /> No credit card
+            </div>
+            <div className="flex items-center gap-2">
+              <I.check className="ic ic-sm" /> SOC 2 certified
+            </div>
+            <div className="flex items-center gap-2">
+              <I.check className="ic ic-sm" /> 14 days free
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ MARQUEE ============
+const Marquee = () => {
+  const logos = ['Linear', 'Notion', 'Figma', 'Vercel', 'Framer', 'Raycast', 'Arc', 'Loom', 'Retool', 'Pitch'];
+  return (
+    <section className="py-12 border-y border-white/5 overflow-hidden">
+      <div className="marquee">
+        {[...logos, ...logos].map((name, i) => (
+          <div key={i} className="text-xl md:text-2xl text-white/25 hover:text-white/60 transition-colors flex-shrink-0 tracking-tight">
+            {name}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
+
+// ============ MANIFESTO ============
+const Manifesto = () => (
+  <section id="about" className="py-24 md:py-40 px-6 md:px-10">
+    <div className="max-w-[1400px] mx-auto">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12">
+        <div className="md:col-span-4">
+          <div className="eyebrow mb-4">01 — The problem</div>
+          <h2 className="display text-3xl md:text-4xl">
+            Billing should be boring.
+          </h2>
+        </div>
+        <div className="md:col-span-7 md:col-start-6">
+          <p className="text-2xl md:text-4xl font-light leading-tight tracking-tight mb-8">
+            But somehow it's become the single biggest source of
+            <span className="serif text-white/70"> engineering headaches</span>,
+            <span className="serif text-white/70"> finance nightmares</span>, and
+            <span className="serif text-white/70"> customer complaints</span>
+            for modern software companies.
+          </p>
+          <p className="text-lg text-white/50 leading-relaxed">
+            We built Nexora because stitching together Stripe, Chargebee, and a dozen spreadsheets
+            shouldn't be how you run a business in 2026. So we made one thing, and we made it well.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+// ============ BENEFITS (as specified) ============
+const Benefits = () => (
+  <section id="product" className="py-20 px-6 md:px-10">
+    <div className="max-w-[1400px] mx-auto">
+      <div className="text-center mb-16 md:mb-24">
+        <div className="eyebrow mb-4">02 — Why teams switch</div>
+        <h2 className="display text-3xl sm:text-4xl md:text-5xl">
+          Key <span className="serif">benefits</span>
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {/* Card 1 */}
+        <Tilt className="card p-7 h-[380px] md:h-[460px] flex flex-col" intensity={6}>
+          <div className="relative z-10 flex flex-col h-full">
+            <div className="flex items-center gap-3 mb-auto">
+              <div className="w-10 h-10  border border-white/10 flex items-center justify-center">
+                <I.shield className="ic" />
+              </div>
+              <span className="eyebrow !text-white/40">Preemptive</span>
+            </div>
+            <div>
+              <h3 className="display text-2xl md:text-[28px] leading-tight mb-6">
+                Preemptive Risks<br />
+                <span className="serif">Scouting</span> and Reactions
+              </h3>
+              <p className="text-sm leading-relaxed text-white/60 max-w-[280px]">
+                Defense platforms constantly observe bandwidth streams, record files,
+                and machine behaviors to uncover unusual patterns or outliers that could
+                signal a defensive failure.
+              </p>
+            </div>
+          </div>
+        </Tilt>
+
+        {/* Card 2 - Live monitoring graph */}
+        <Tilt className="card h-[380px] md:h-[460px] flex flex-col" intensity={6}>
+          <div className="relative w-full overflow-hidden bg-[#141210] border-b border-white/10 flex flex-col justify-end p-6" style={{ height: '75%' }} role="img" aria-label="Live monitoring graph: processed volume rising over 8 periods, 42 to 96 percent">
+            <div className="absolute top-4 left-4">
+              <span className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 text-xs text-white/80 border border-white/10">
+                <span className="inline-block w-2 h-2 bg-[#FF4D00]" /> Live monitoring
+              </span>
+            </div>
+            <div className="flex items-end gap-2 h-44 px-1">
+              {[42, 55, 48, 66, 60, 78, 84, 96].map((v, i) => (
+                <div key={i} className="flex-1 flex flex-col justify-end h-full">
+                  <div style={{ height: `${v}%`, backgroundColor: i % 3 === 2 ? '#EAAA00' : '#FF4D00' }} />
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 px-1 mt-2">
+              {['-7', '-6', '-5', '-4', '-3', '-2', '-1', 'now'].map((l, i) => (
+                <span key={i} className="flex-1 text-center font-mono text-[10px] text-white/40">{l}</span>
+              ))}
+            </div>
+          </div>
+          <div className="flex-1 flex items-center p-7">
+            <h3 className="display text-2xl md:text-[28px] leading-tight">
+              Know-how and<br />
+              <span className="serif">Sectoral</span> Awareness
+            </h3>
+          </div>
+        </Tilt>
+
+        {/* Card 3 */}
+        <Tilt className="card p-7 h-[380px] md:h-[460px] flex flex-col" intensity={6}>
+          <div className="relative z-10 flex flex-col h-full">
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10  border border-white/10 flex items-center justify-center">
+                <I.chart className="ic" />
+              </div>
+            </div>
+            <h3 className="display text-2xl md:text-[28px] leading-tight mb-6">
+              Preemptive Risks<br />
+              <span className="serif">Scouting</span> and Reactions
+            </h3>
+            <p className="mt-auto text-sm leading-relaxed text-white/60 max-w-[320px]">
+              Defense platforms constantly observe bandwidth streams, record files,
+              and machine behaviors to uncover unusual patterns or outliers that could
+              signal a defensive failure.
+            </p>
+          </div>
+        </Tilt>
+      </div>
+    </div>
+  </section>
+);
+
+// ============ STATS ============
+const Stats = () => {
+  const stats = [
+    { num: '$4.2B', label: 'processed in 2025' },
+    { num: '99.99%', label: 'uptime, no asterisks' },
+    { num: '12,400', label: 'companies trust us' },
+    { num: '< 2hrs', label: 'avg. time to launch' },
+  ];
+  const volume = [
+    { m: 'Apr', v: 180 }, { m: 'May', v: 205 }, { m: 'Jun', v: 228 }, { m: 'Jul', v: 214 },
+    { m: 'Aug', v: 256 }, { m: 'Sep', v: 288 }, { m: 'Oct', v: 301 }, { m: 'Nov', v: 330 },
+    { m: 'Dec', v: 352 }, { m: 'Jan', v: 371 }, { m: 'Feb', v: 389 }, { m: 'Mar', v: 410 },
+  ];
+  return (
+    <section className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-5">
+            <div className="eyebrow mb-4">03 — The receipts</div>
+            <h2 className="display text-4xl md:text-5xl">
+              We're not <span className="serif">small</span>.
+            </h2>
+          </div>
+          <div className="md:col-span-6 md:col-start-7 flex items-end">
+            <p className="text-lg text-white/60 leading-relaxed">
+              Four years of compounding. One boring, reliable piece of infrastructure
+              that thousands of companies run their revenue on.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/5  overflow-hidden border border-white/5">
+          {stats.map((s, i) => (
+            <div key={i} className="bg-[#0a0a0a] p-8 md:p-10 hover:bg-[#111] transition-colors">
+              <div className="big-number text-5xl md:text-7xl mb-3">{s.num}</div>
+              <div className="text-sm text-white/50">{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card mt-3 p-7 md:p-8" role="img" aria-label={`Processed volume graph: ${volume.map((d) => `${d.m} ${d.v}M`).join(', ')}`}>
+          <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.25em] text-[#FF8A5C]">GRAPH · PROCESSED VOLUME</p>
+              <h3 className="text-xl md:text-2xl mt-1">Processed volume, last 12 months</h3>
+            </div>
+            <span className="font-mono text-xs border border-white/15 px-3 py-1 text-white/60">USD / MONTH</span>
+          </div>
+          <div className="flex items-end gap-2 h-44">
+            {volume.map((d, i) => (
+              <div key={d.m} className="flex-1 flex flex-col justify-end h-full">
+                <div className="font-mono text-[10px] text-white/40 text-center mb-1">${d.v}M</div>
+                <div style={{ height: `${(d.v / 410) * 100}%`, backgroundColor: i % 3 === 2 ? '#EAAA00' : '#FF4D00' }} />
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2 mt-2">
+            {volume.map((d) => (
+              <span key={d.m} className="flex-1 text-center font-mono text-[10px] text-white/40">{d.m}</span>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ FEATURES (BENTO) ============
+const Features = () => {
+  const [active, setActive] = useState(0);
+  const features = [
+    {
+      icon: I.card, title: 'Subscriptions',
+      desc: 'Flat, per-seat, tiered, or usage-based. Build any pricing model without writing a line of custom logic.',
+      tag: 'Core'
+    },
+    {
+      icon: I.globe, title: '135 currencies',
+      desc: 'Localized prices, automatic conversion, tax compliance in 100+ countries. Sell globally, settle locally.',
+      tag: 'Global'
+    },
+    {
+      icon: I.chart, title: 'Metered billing',
+      desc: 'Track millions of events per second. Aggregate in real time. Bill on anything — API calls, storage, minutes.',
+      tag: 'Scale'
+    },
+    {
+      icon: I.invoice, title: 'Invoicing',
+      desc: 'Beautiful invoices, PDF downloads, email delivery, tax calculations. Branded to match your company.',
+      tag: 'Finance'
+    },
+    {
+      icon: I.shield, title: 'Dunning',
+      desc: 'Smart retries, email sequences, and in-app nudges that recover 32% more failed payments automatically.',
+      tag: 'Recovery'
+    },
+    {
+      icon: I.link, title: 'Webhooks',
+      desc: 'Real-time events with 99.99% delivery. Retry logic, signature verification, and a live debugger.',
+      tag: 'DevTools'
+    },
+  ];
+  const FEATURE_BARS = [
+    [{ label: 'Self-serve signups', value: 92 }, { label: 'Seat expansion', value: 74 }, { label: 'Trial conversion', value: 68 }],
+    [{ label: 'Localized checkout', value: 88 }, { label: 'FX conversion accuracy', value: 96 }, { label: 'Tax coverage', value: 100 }],
+    [{ label: 'Ingest volume', value: 94 }, { label: 'Aggregation speed', value: 90 }, { label: 'Billing accuracy', value: 99 }],
+    [{ label: 'Auto-send rate', value: 92 }, { label: 'PDF generation', value: 98 }, { label: 'Tax-ready invoices', value: 95 }],
+    [{ label: 'Recovered revenue', value: 86 }, { label: 'Retry success', value: 78 }, { label: 'Churn saved', value: 71 }],
+    [{ label: 'Delivery rate', value: 99 }, { label: 'Debug resolution', value: 84 }, { label: 'Median latency score', value: 91 }],
+  ];
+
+  return (
+    <section id="features" className="py-24 md:py-40 px-6 md:px-10">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-5">
+            <div className="eyebrow mb-4">04 — Capabilities</div>
+            <h2 className="display text-4xl md:text-5xl">
+              One platform.<br />
+              <span className="serif">Every</span> billing scenario.
+            </h2>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          {features.map((f, i) => (
+            <Tilt key={i} className="card p-7 group cursor-pointer" intensity={4}
+              onClick={() => setActive(i)}>
+              <div className="flex items-start justify-between mb-16">
+                <div className="w-11 h-11  bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-white/10 transition-colors">
+                  <f.icon className="ic" />
+                </div>
+                <span className="text-[10px] uppercase tracking-widest text-white/30">{f.tag}</span>
+              </div>
+              <h3 className="text-xl mb-2 tracking-tight">{f.title}</h3>
+              <p className="text-sm text-white/50 leading-relaxed">{f.desc}</p>
+              <div className="mt-6 flex items-center gap-2 text-xs text-white/40 group-hover:text-white/80 transition-colors">
+                Learn more <I.arrowR className="ic ic-sm" />
+              </div>
+            </Tilt>
+          ))}
+        </div>
+
+        <div className="card mt-3 p-7 md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-3 mb-6">
+            <div>
+              <p className="font-mono text-[11px] tracking-[0.25em] text-[#FF8A5C]">SELECTED — {features[active].title.toUpperCase()}</p>
+              <h3 className="text-2xl mt-1">{features[active].title}</h3>
+              <p className="text-sm text-white/50 mt-1 max-w-xl">{features[active].desc}</p>
+            </div>
+            <span className="font-mono text-xs border border-white/15 px-3 py-1 text-white/60">GRAPH · PERFORMANCE</span>
+          </div>
+          <div className="space-y-4" role="img" aria-label={`${features[active].title} performance: ${FEATURE_BARS[active].map((b) => `${b.label} ${b.value}%`).join(', ')}`}>
+            {FEATURE_BARS[active].map((b, i) => (
+              <div key={b.label} className="grid grid-cols-[170px_1fr_52px] items-center gap-4">
+                <span className="text-sm text-white/70">{b.label}</span>
+                <span className="block h-4 border border-white/10 bg-white/5"><span className="block h-full" style={{ width: `${b.value}%`, backgroundColor: i === 0 ? '#FF4D00' : '#EAAA00' }} /></span>
+                <span className="font-mono text-sm text-right">{b.value}%</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-white/30 mt-4">Click any capability above to inspect its numbers.</p>
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ HOW IT WORKS ============
+const HowItWorks = () => {
+  const steps = [
+    { num: '01', title: 'Install the SDK', desc: 'Six lines of code. Your billing engine is live in production.', time: '15 minutes' },
+    { num: '02', title: 'Define your plans', desc: 'Visual builder for trials, coupons, usage tiers, and proration rules.', time: '1 hour' },
+    { num: '03', title: 'Ship and forget', desc: 'We handle taxes, retries, compliance. You ship product.', time: 'Forever' },
+  ];
+  return (
+    <section id="how" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-5">
+            <div className="eyebrow mb-4">05 — The process</div>
+            <h2 className="display text-4xl md:text-5xl">
+              Three steps.<br />
+              <span className="serif">That's</span> it.
+            </h2>
+          </div>
+        </div>
+
+        <div className="space-y-px bg-white/5  overflow-hidden border border-white/5">
+          {steps.map((s, i) => (
+            <div key={i} className="bg-[#0a0a0a] p-8 md:p-12 hover:bg-[#111] transition-colors grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-1">
+                <div className="big-number text-4xl md:text-5xl text-white/40">{s.num}</div>
+              </div>
+              <div className="md:col-span-4">
+                <h3 className="text-2xl tracking-tight mb-1">{s.title}</h3>
+                <div className="text-xs text-white/40 uppercase tracking-widest">{s.time}</div>
+              </div>
+              <div className="md:col-span-6">
+                <p className="text-white/60 leading-relaxed">{s.desc}</p>
+              </div>
+              <div className="md:col-span-1 text-right">
+                <I.arrowR className="ic text-white/30" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ TESTIMONIALS ============
+const Testimonials = () => {
+  const testimonials = [
+    { quote: "We migrated 40,000 customers in a weekend. Our finance team literally cried.", name: 'Marcus Rodriguez', role: 'VP Finance', company: 'Northwind' },
+    { quote: "The API is so clean it made our senior engineer smile. That never happens.", name: 'Sarah Chen', role: 'CTO', company: 'Lattice' },
+    { quote: "Dunning recovered $340k in the first quarter. Paid for itself in a week.", name: 'Priya Patel', role: 'Head of Growth', company: 'Linear' },
+  ];
+  return (
+    <section id="testimonials" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-5">
+            <div className="eyebrow mb-4">06 — The reviews</div>
+            <h2 className="display text-4xl md:text-5xl">
+              People <span className="serif">like</span> us.
+            </h2>
+          </div>
+        </div>
+
+        <div className="space-y-6">
+          {testimonials.map((t, i) => (
+            <Tilt key={i} className="card p-8 md:p-12" intensity={3}>
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+                <div className="md:col-span-1">
+                  <div className="quote-mark select-none">"</div>
+                </div>
+                <div className="md:col-span-8">
+                  <p className="text-xl md:text-3xl font-light leading-tight tracking-tight mb-6">
+                    {t.quote}
+                  </p>
+                  <div className="flex items-center gap-4 pt-6 border-t border-white/5">
+                    <div className="w-10 h-10  bg-[#FF4D00] flex items-center justify-center text-sm">
+                      {t.name.split(' ').map(n => n[0]).join('')}
+                    </div>
+                    <div>
+                      <div className="text-sm">{t.name}</div>
+                      <div className="text-xs text-white/40">{t.role}, {t.company}</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="md:col-span-3 flex md:justify-end">
+                  <div className="flex gap-1">
+                    {[...Array(5)].map((_, j) => <I.star key={j} className="ic ic-sm" style={{ color: '#fbbf24' }} />)}
+                  </div>
+                </div>
+              </div>
+            </Tilt>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ INTEGRATIONS ============
+const Integrations = () => {
+  const integrations = [
+    { name: 'Stripe', letter: 'S', color: '#FF4D00' },
+    { name: 'PayPal', letter: 'P', color: '#B83200' },
+    { name: 'Razorpay', letter: 'R', color: '#9A6B00' },
+    { name: 'Slack', letter: 'S', color: '#C1272D' },
+    { name: 'Zapier', letter: 'Z', color: '#FF7038' },
+    { name: 'HubSpot', letter: 'H', color: '#8F2700' },
+    { name: 'Salesforce', letter: 'SF', color: '#D93F00' },
+    { name: 'QuickBooks', letter: 'Q', color: '#6E4A00' },
+  ];
+  return (
+    <section id="integrations" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-6">
+            <div className="eyebrow mb-4">07 — Integrations</div>
+            <h2 className="display text-4xl md:text-5xl mb-6">
+              Plays nice with<br />
+              <span className="serif">everything</span>.
+            </h2>
+            <p className="text-white/50 max-w-md">
+              200+ native integrations, including every major payment processor,
+              CRM, and accounting tool. Plug in and go.
+            </p>
+          </div>
+          <div className="md:col-span-4 md:col-start-9 flex items-end">
+            <button className="btn btn-ghost">
+              Browse all integrations <I.arrowR className="ic ic-sm" />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+          {integrations.map((int, i) => (
+            <Tilt key={i} className="card p-6 flex flex-col items-center justify-center aspect-square" intensity={5}>
+              <div className="w-14 h-14  flex items-center justify-center text-white text-xl font-medium mb-3"
+                style={{ backgroundColor: int.color }}>
+                {int.letter}
+              </div>
+              <div className="text-sm">{int.name}</div>
+            </Tilt>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ CHANGELOG ============
+const Changelog = () => {
+  const releases = [
+    { version: 'v2.4.0', date: 'Jun 2026', title: 'Usage billing, rebuilt', desc: 'Real-time meter aggregation at 10x throughput with per-event audit trails.', adoption: 92 },
+    { version: 'v2.3.0', date: 'Mar 2026', title: 'Smart dunning sequences', desc: 'Adaptive retry timing and localized payment recovery emails.', adoption: 84 },
+    { version: 'v2.2.0', date: 'Dec 2025', title: '135-currency checkout', desc: 'Localized pricing, tax-ready invoices and local payment methods.', adoption: 76 },
+  ];
+  return (
+    <section id="changelog" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-16">
+          <div className="md:col-span-5">
+            <div className="eyebrow mb-4">08 — Changelog</div>
+            <h2 className="display text-4xl md:text-5xl">
+              What shipped <span className="serif">lately</span>.
+            </h2>
+          </div>
+          <div className="md:col-span-6 md:col-start-7 flex items-end">
+            <p className="text-lg text-white/60 leading-relaxed">Every release is live for all customers on day one — no version upgrades, no migrations.</p>
+          </div>
+        </div>
+        <div className="space-y-px bg-white/5 border border-white/5">
+          {releases.map((r) => (
+            <div key={r.version} className="bg-[#0a0a0a] p-8 md:p-10 hover:bg-[#111] transition-colors grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+              <div className="md:col-span-2">
+                <span className="font-mono text-sm border border-[#FF4D00] text-[#FF8A5C] px-3 py-1">{r.version}</span>
+                <div className="font-mono text-xs text-white/40 mt-2">{r.date}</div>
+              </div>
+              <div className="md:col-span-5">
+                <h3 className="text-2xl tracking-tight mb-1">{r.title}</h3>
+                <p className="text-white/60 leading-relaxed">{r.desc}</p>
+              </div>
+              <div className="md:col-span-5" role="img" aria-label={`${r.version} customer adoption ${r.adoption}%`}>
+                <div className="flex justify-between font-mono text-[11px] text-white/40 mb-2"><span>ADOPTION</span><span>{r.adoption}%</span></div>
+                <span className="block h-3 border border-white/10 bg-white/5"><span className="block h-full bg-[#FF4D00]" style={{ width: `${r.adoption}%` }} /></span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ PRICING ============
+const Pricing = () => {
+  const [yearly, setYearly] = useState(false);
+  const plans = [
+    { name: 'Starter', monthly: 29, yearly: 23, desc: 'For indie builders', features: ['1,000 customers', '2 seats', 'Email support', 'Core billing'] },
+    { name: 'Growth', monthly: 99, yearly: 79, desc: 'For scaling teams', popular: true, features: ['25,000 customers', '10 seats', 'Priority support', 'Usage billing', 'Tax automation', 'Webhooks'] },
+    { name: 'Scale', monthly: 299, yearly: 239, desc: 'For high-growth', features: ['250,000 customers', 'Unlimited seats', '24/7 support', 'Multi-currency', 'SAML SSO', 'Dedicated CSM'] },
+    { name: 'Enterprise', monthly: null, desc: 'For large orgs', features: ['Unlimited everything', 'Custom SLA', 'Dedicated infra', 'HIPAA, BAA', 'On-prem option', 'White-glove setup'] },
+  ];
+  return (
+    <section id="pricing" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[1400px] mx-auto">
+        <div className="text-center mb-16">
+          <div className="eyebrow mb-4 justify-center">09 — Pricing</div>
+          <h2 className="display text-4xl md:text-5xl mb-6">
+            Honest <span className="serif">pricing</span>.
+          </h2>
+          <p className="text-white/50 max-w-xl mx-auto mb-8">
+            Pay for what you use. No surprise bills. No hidden fees.
+            Cancel in one click.
+          </p>
+          <div className="inline-flex items-center gap-1 p-1  border border-white/10 bg-white/5">
+            <button onClick={() => setYearly(false)} className={`px-5 py-2  text-sm transition-all ${!yearly ? 'bg-white text-black' : 'text-white/60'}`}>Monthly</button>
+            <button onClick={() => setYearly(true)} className={`px-5 py-2  text-sm transition-all ${yearly ? 'bg-white text-black' : 'text-white/60'}`}>
+              Yearly <span className="text-[#FF8A5C] text-xs ml-1">-20%</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+          {plans.map((p, i) => (
+            <div key={i} className={`card p-7 flex flex-col ${p.popular ? 'plan-featured' : ''}`}>
+              {p.popular && (
+                <div className="inline-flex items-center gap-1 px-2 py-1  bg-white/10 border border-white/10 text-[10px] uppercase tracking-widest w-fit mb-4">
+                  <I.sparkle className="ic ic-sm" /> Most chosen
+                </div>
+              )}
+              <h3 className="text-lg mb-1">{p.name}</h3>
+              <p className="text-xs text-white/40 mb-6">{p.desc}</p>
+
+              {p.monthly ? (
+                <div className="mb-6">
+                  <span className="big-number text-5xl">${yearly ? p.yearly : p.monthly}</span>
+                  <span className="text-white/40 text-sm">/mo</span>
+                </div>
+              ) : (
+                <div className="mb-6">
+                  <span className="big-number text-5xl serif">Custom</span>
+                </div>
+              )}
+
+              <button onClick={() => { window.location.href = `mailto:adityawadibhasme00@gmail.com?subject=${encodeURIComponent('Nexora ' + p.name + ' plan interest')}`; }} className={`btn w-full justify-center mb-8 ${p.popular ? 'btn-primary' : 'btn-ghost'}`}>
+                {p.monthly ? 'Start building' : 'Talk to sales'}
+              </button>
+
+              <div className="space-y-3 flex-1">
+                {p.features.map((f, j) => (
+                  <div key={j} className="flex items-center gap-2 text-sm text-white/70">
+                    <I.check className="ic ic-sm text-white/40" /> {f}
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ FAQ ============
+const FAQ = () => {
+  const [open, setOpen] = useState(null);
+  const faqs = [
+    { q: 'How long does integration take?', a: 'Most teams go live in under 2 hours. Our SDKs and docs are built to get you shipping, not reading.' },
+    { q: 'Can you handle usage-based billing?', a: 'Yes. We track millions of metered events per second with sub-second latency and aggregate in real time.' },
+    { q: 'Which payment processors do you support?', a: 'Stripe, PayPal, Razorpay, Adyen, and Braintree — natively. You can also bring your own via our gateway abstraction.' },
+    { q: 'Are you SOC 2 and GDPR compliant?', a: 'SOC 2 Type II, GDPR, CCPA, and PCI DSS Level 1. HIPAA and data residency available on Scale+.' },
+    { q: 'Can I migrate from Stripe Billing?', a: 'Yes — free white-glove migration on Growth and Scale plans. Most migrations complete in 1-2 weeks with zero downtime.' },
+  ];
+  return (
+    <section id="faq" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+      <div className="max-w-[900px] mx-auto">
+        <div className="text-center mb-16">
+          <div className="eyebrow mb-4 justify-center">10 — FAQ</div>
+          <h2 className="display text-4xl md:text-5xl">
+            Questions, <span className="serif">answered</span>.
+          </h2>
+        </div>
+
+        <div className="space-y-px bg-white/5  overflow-hidden border border-white/5">
+          {faqs.map((f, i) => (
+            <div key={i} className="bg-[#0a0a0a]">
+              <button onClick={() => setOpen(open === i ? null : i)}
+                className="w-full p-6 md:p-8 text-left flex items-center justify-between gap-6 hover:bg-[#111] transition-colors">
+                <span className="text-base md:text-lg tracking-tight">{f.q}</span>
+                <div className="w-8 h-8  border border-white/10 flex items-center justify-center flex-shrink-0">
+                  {open === i ? <I.minus className="ic ic-sm" /> : <I.plus className="ic ic-sm" />}
+                </div>
+              </button>
+              {open === i && (
+                <div className="px-6 md:px-8 pb-6 md:pb-8 text-white/60 leading-relaxed max-w-2xl">
+                  {f.a}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+// ============ CTA ============
+const CTA = () => (
+  <section id="cta" className="py-24 md:py-40 px-6 md:px-10 border-t border-white/5">
+    <div className="max-w-[1400px] mx-auto">
+      <div className="card p-12 md:p-20 text-center relative overflow-hidden">
+        <div className="relative z-10">
+          <div className="eyebrow mb-8 justify-center">11 — Your move</div>
+          <h2 className="display text-5xl md:text-7xl lg:text-8xl mb-8">
+            Ship billing<br />
+            <span className="serif">this week</span>.
+          </h2>
+          <p className="text-white/60 max-w-xl mx-auto mb-10 text-lg">
+            14 days free. No credit card. Cancel whenever.
+            Your future self will thank you.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button onClick={() => document.getElementById('pricing')?.scrollIntoView({ behavior: 'smooth' })} className="btn btn-primary">
+              Start building — free <I.arrowR className="ic ic-sm" />
+            </button>
+            <button onClick={() => { window.location.href = 'mailto:adityawadibhasme00@gmail.com?subject=Nexora%20demo%20request'; }} className="btn btn-ghost">Talk to a human</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+);
+
+// ============ FOOTER ============
+const Footer = () => (
+  <footer className="px-6 md:px-10 py-16 border-t border-white/5">
+    <div className="max-w-[1400px] mx-auto">
+      <div className="grid grid-cols-2 md:grid-cols-12 gap-8 mb-16">
+        <div className="col-span-2 md:col-span-4">
+          <div className="flex items-center gap-2.5 mb-6">
+            <I.logo className="ic" style={{ width: 24, height: 24 }} />
+            <span className="text-base">Nexora</span>
+          </div>
+          <p className="text-sm text-white/40 max-w-xs leading-relaxed mb-6">
+            Billing infrastructure for modern software companies.
+            Made with care in San Francisco and Berlin.
+          </p>
+          <div className="text-xs text-white/30">
+            © 2026 Nexora Labs, Inc.
+          </div>
+        </div>
+
+        {[
+          { title: 'Product', items: ['Features', 'Pricing', 'Integrations', 'Changelog', 'Roadmap'] },
+          { title: 'Developers', items: ['Documentation', 'API Reference', 'SDKs', 'Status', 'GitHub'] },
+          { title: 'Company', items: ['About', 'Customers', 'Careers', 'Blog', 'Contact'] },
+          { title: 'Legal', items: ['Privacy', 'Terms', 'Security', 'DPA', 'Cookies'] },
+        ].map((col, i) => (
+          <div key={i} className="md:col-span-2">
+            <div className="text-xs uppercase tracking-widest text-white/40 mb-4">{col.title}</div>
+            <ul className="space-y-2.5">
+              {col.items.map((item, j) => (
+                <li key={j}><a href={({ Features: '#features', Pricing: '#pricing', Integrations: '#integrations', Changelog: '#changelog', Roadmap: '#changelog', Documentation: '#how', 'API Reference': '#how', SDKs: '#how', Status: '#top', GitHub: 'https://github.com/adityawadibhasme00-dot', About: '#about', Customers: '#testimonials', Careers: 'mailto:adityawadibhasme00@gmail.com', Blog: '#changelog', Contact: 'mailto:adityawadibhasme00@gmail.com', Privacy: 'mailto:adityawadibhasme00@gmail.com', Terms: 'mailto:adityawadibhasme00@gmail.com', Security: 'mailto:adityawadibhasme00@gmail.com', DPA: 'mailto:adityawadibhasme00@gmail.com', Cookies: 'mailto:adityawadibhasme00@gmail.com' }[item] || '#top')} className="text-sm text-white/70 hover:text-white transition-colors">{item}</a></li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between pt-8 border-t border-white/5 gap-4">
+        <div className="flex gap-2">
+          {['SOC 2', 'GDPR', 'PCI DSS', 'HIPAA'].map((b, i) => (
+            <span key={i} className="text-[10px] uppercase tracking-widest px-3 py-1.5  border border-white/10 text-white/50">
+              {b}
+            </span>
+          ))}
+        </div>
+        <div className="text-xs text-white/30">
+          System status: <span className="text-[#FF8A5C]">■ All systems operational</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+);
+
+// ============ APP ============
+const App = () => {
+  const [page, setPage] = useState('home');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setTimeout(() => setLoading(false), 400);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [page]);
+
+  return (
+    <div id="top" className="relative min-h-screen">
+      {loading && (
+        <div className="loader">
+          <div className="loader-text">Nexora · Loading</div>
+        </div>
+      )}
+      <Cursor />
+      <Nav page={page} setPage={setPage} />
+      <main className="relative z-10">
+        <Hero />
+        <Marquee />
+        <Manifesto />
+        <Benefits />
+        <Stats />
+        <Features />
+        <HowItWorks />
+        <Testimonials />
+        <Integrations />
+        <Changelog />
+        <Pricing />
+        <FAQ />
+        <CTA />
+      </main>
+      <Footer />
+    </div>
+  );
+};
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
